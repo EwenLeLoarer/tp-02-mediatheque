@@ -61,9 +61,29 @@ class CalculateurPenalitesTest {
     }
 
     @Test
+    void un_etudiant_est_facture_comme_un_adulte() {
+        Adherent etudiant = new Adherent("E-0008", "Nora Martin", Categorie.ETUDIANT);
+        Document livre = new Document("L-0002", "Le Petit Prince", TypeDocument.LIVRE);
+        Emprunt emprunt = new Emprunt(
+                etudiant,
+                livre,
+                RETOUR_PREVU.minusDays(TypeDocument.LIVRE.dureeEmpruntJours()),
+                RETOUR_PREVU);
+
+        assertEquals(new BigDecimal("0.40"),
+                calculateur.calculer(emprunt, RETOUR_PREVU.plusDays(5)));
+    }
+
+    @Test
     void la_penalite_est_plafonnee() {
         assertEquals(new BigDecimal("5.00"),
                 calculateur.calculer(empruntDe(TypeDocument.DVD), RETOUR_PREVU.plusDays(60)));
+    }
+
+    @Test
+    void la_penalite_atteint_exactement_le_plafond() {
+        assertEquals(new BigDecimal("5.00"),
+                calculateur.calculer(empruntDe(TypeDocument.DVD), RETOUR_PREVU.plusDays(13)));
     }
 
     @Test
@@ -93,6 +113,16 @@ class CalculateurPenalitesTest {
                         calculateur.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(3))),
                 () -> assertEquals(new BigDecimal("0.20"),
                         calculateur.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(4))));
+    }
+
+    @Test
+    void aucun_tarif_n_est_consulte_exactement_a_la_fin_de_la_tolerance() {
+        GrilleTarifaire grilleSansTarifLivre = new GrilleTarifaire(
+                Map.of(), new BigDecimal("5.00"), 3);
+        CalculateurPenalites calculateurSansTarif = new CalculateurPenalites(grilleSansTarifLivre);
+
+        assertEquals(new BigDecimal("0.00"),
+                calculateurSansTarif.calculer(empruntDe(TypeDocument.LIVRE), RETOUR_PREVU.plusDays(3)));
     }
 
     @Test
