@@ -30,6 +30,7 @@ class ServiceEmpruntTest {
     void un_livre_est_emprunte_pour_trois_semaines() {
         Emprunt emprunt = service.emprunter(adulte, livre("L-0001"));
 
+        assertEquals(MERCREDI, emprunt.dateEmprunt());
         assertEquals(MERCREDI.plusDays(21), emprunt.dateRetourPrevue());
     }
 
@@ -62,6 +63,17 @@ class ServiceEmpruntTest {
         }
 
         assertThrows(EmpruntRefuseException.class, () -> service.emprunter(adulte, livre("L-0006")));
+    }
+
+    @Test
+    void le_nombre_demprunts_ne_compte_que_l_adherent_demande() {
+        Adherent autre = new Adherent("A-0051", "Paul Durand", Categorie.ADULTE);
+        service.emprunter(adulte, livre("L-0401"));
+        service.emprunter(autre, livre("L-0402"));
+
+        assertEquals(1, repository.nombreEmpruntsEnCours(adulte.numero()));
+        assertEquals(1, repository.nombreEmpruntsEnCours(autre.numero()));
+        assertEquals(0, repository.nombreEmpruntsEnCours("A-INCONNU"));
     }
 
     @Test
